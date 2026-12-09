@@ -1,4 +1,4 @@
-# supervisor-skill
+# supervisor
 
 A project-agnostic agent skill that turns a thread into a **Supervisor** (pure orchestrator) for [T3 Code](https://t3.codes), Claude Code, and Gemini / Antigravity.
 
@@ -16,7 +16,7 @@ When invoked at the start of a thread (`/supervisor` or `$supervisor`), the agen
 Using the [skills CLI](https://skills.sh):
 
 ```bash
-npx skills add bstcoc/supervisor-skill
+npx skills add bstcoc/supervisor
 ```
 
 Or install manually by copying [`skills/supervisor`](skills/supervisor) into your agent's skills directory:
