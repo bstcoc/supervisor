@@ -8,19 +8,8 @@ interface Frontmatter {
   [key: string]: string | undefined;
 }
 
-interface PluginManifest {
-  name?: string;
-  version?: string;
-  skills?: string[];
-}
-
-interface MarketplacePluginEntry {
-  name?: string;
-  version?: string;
-}
-
-interface MarketplaceManifest {
-  plugins?: MarketplacePluginEntry[];
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 const root = resolve(import.meta.dirname, "..");
@@ -97,35 +86,71 @@ const pluginPath = join(root, ".claude-plugin", "plugin.json");
 const marketplacePath = join(root, ".claude-plugin", "marketplace.json");
 
 try {
-  const plugin = JSON.parse(readFileSync(pluginPath, "utf8")) as PluginManifest;
-  const marketplace = JSON.parse(readFileSync(marketplacePath, "utf8")) as MarketplaceManifest;
+  const rawPlugin: unknown = JSON.parse(readFileSync(pluginPath, "utf8"));
+  const rawMarketplace: unknown = JSON.parse(readFileSync(marketplacePath, "utf8"));
 
-  if (typeof plugin.version !== "string" || plugin.version.trim() === "") {
-    errors.push(".claude-plugin/plugin.json is missing a non-empty version string");
+  if (!isPlainObject(rawPlugin)) {
+    errors.push(".claude-plugin/plugin.json must be a JSON object");
+  }
+  if (!isPlainObject(rawMarketplace)) {
+    errors.push(".claude-plugin/marketplace.json must be a JSON object");
   }
 
-  const declaredSkillDirs = new Set<string>();
-  for (const rel of plugin.skills ?? []) {
-    const dir = resolve(root, rel);
-    declaredSkillDirs.add(dir);
-    if (!existsSync(join(dir, "SKILL.md"))) {
-      errors.push(`.claude-plugin/plugin.json lists "${rel}" but ${rel}/SKILL.md does not exist`);
+  if (isPlainObject(rawPlugin) && isPlainObject(rawMarketplace)) {
+    const pluginName =
+      typeof rawPlugin.name === "string" && rawPlugin.name.trim() !== ""
+        ? rawPlugin.name
+        : null;
+    if (!pluginName) {
+      errors.push(".claude-plugin/plugin.json is missing a non-empty name string");
     }
-  }
 
-  for (const folder of skillFolders) {
-    if (!declaredSkillDirs.has(join(skillsDir, folder))) {
-      errors.push(`skills/${folder} is missing from .claude-plugin/plugin.json skills array`);
+    const pluginVersion =
+      typeof rawPlugin.version === "string" && rawPlugin.version.trim() !== ""
+        ? rawPlugin.version
+        : null;
+    if (!pluginVersion) {
+      errors.push(".claude-plugin/plugin.json is missing a non-empty version string");
     }
-  }
 
-  const mpPlugin = (marketplace.plugins ?? []).find((p) => p.name === plugin.name);
-  if (!mpPlugin) {
-    errors.push(`.claude-plugin/marketplace.json is missing plugin entry "${plugin.name}"`);
-  } else if (mpPlugin.version !== plugin.version) {
-    errors.push(
-      `Version mismatch: plugin.json (${plugin.version}) !== marketplace.json (${mpPlugin.version})`,
-    );
+    const declaredSkillDirs = new Set<string>();
+    if (!Array.isArray(rawPlugin.skills)) {
+      errors.push(".claude-plugin/plugin.json is missing a skills array");
+    } else {
+      for (const rel of rawPlugin.skills) {
+        if (typeof rel !== "string" || rel.trim() === "") {
+          errors.push(".claude-plugin/plugin.json skills array contains a non-string or empty entry");
+          continue;
+        }
+        const dir = resolve(root, rel);
+        declaredSkillDirs.add(dir);
+        if (!existsSync(join(dir, "SKILL.md"))) {
+          errors.push(`.claude-plugin/plugin.json lists "${rel}" but ${rel}/SKILL.md does not exist`);
+        }
+      }
+    }
+
+    for (const folder of skillFolders) {
+      if (!declaredSkillDirs.has(join(skillsDir, folder))) {
+        errors.push(`skills/${folder} is missing from .claude-plugin/plugin.json skills array`);
+      }
+    }
+
+    if (!Array.isArray(rawMarketplace.plugins)) {
+      errors.push(".claude-plugin/marketplace.json is missing a plugins array");
+    } else if (pluginName) {
+      const mpPlugin = rawMarketplace.plugins.find(
+        (entry): entry is Record<string, unknown> =>
+          isPlainObject(entry) && entry.name === pluginName,
+      );
+      if (!mpPlugin) {
+        errors.push(`.claude-plugin/marketplace.json is missing plugin entry "${pluginName}"`);
+      } else if (pluginVersion && mpPlugin.version !== pluginVersion) {
+        errors.push(
+          `Version mismatch: plugin.json (${pluginVersion}) !== marketplace.json (${String(mpPlugin.version)})`,
+        );
+      }
+    }
   }
 } catch (err: unknown) {
   const message = err instanceof Error ? err.message : String(err);
