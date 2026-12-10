@@ -20,8 +20,8 @@ Turns the active T3 Code thread into a pure **supervisor** (orchestrator) that m
 **Why doesn't `/supervisor` trigger automatically?**
 It sets `disable-model-invocation: true` (and `allow_implicit_invocation: false` in `agents/openai.yaml`) so an ordinary coding thread never switches into supervisor mode by accident.
 
-**Why does Gemini / Antigravity ignore `$supervisor`?**
-The Antigravity harness hides skills with `disable-model-invocation: true` from the model, and T3 Code does not expand `$supervisor` into the skill body for Gemini threads. Start the thread with `Read ~/.gemini/config/skills/supervisor/SKILL.md and follow it.` instead.
+**Why does Gemini / Antigravity ignore the skill invocation?**
+The Antigravity harness hides skills with `disable-model-invocation: true` from the model, and T3 Code does not expand the skill invocation into the skill body for Gemini threads. Start the thread with `Read the supervisor skill's SKILL.md (in .agents/skills/, ~/.agents/skills/ or ~/.gemini/config/skills/) and follow it.` instead.
 
 **How do workers know to report back to the supervisor?**
 `t3_thread_launch` creates independent top-level threads that do not notify the parent automatically. At initialization, the supervisor records its own `threadId` from `t3_thread_list` and embeds the `Reporting back to Supervisor` block from `WORKER-BRIEF.md` into every worker's initial prompt.
