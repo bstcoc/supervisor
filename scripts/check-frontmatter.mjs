@@ -59,6 +59,9 @@ for (const folder of skillFolders) {
       }
     }
   }
+  if (!existsSync(join(root, "docs", `${folder}.md`))) {
+    errors.push(`Missing docs/${folder}.md for skill "${folder}"`);
+  }
 }
 
 const pluginPath = join(root, ".claude-plugin", "plugin.json");
@@ -68,10 +71,22 @@ try {
   const plugin = JSON.parse(readFileSync(pluginPath, "utf8"));
   const marketplace = JSON.parse(readFileSync(marketplacePath, "utf8"));
 
+  if (typeof plugin.version !== "string" || plugin.version.trim() === "") {
+    errors.push(".claude-plugin/plugin.json is missing a non-empty version string");
+  }
+
+  const declaredSkillDirs = new Set();
   for (const rel of plugin.skills ?? []) {
-    const abs = resolve(root, rel, "SKILL.md");
-    if (!existsSync(abs)) {
+    const dir = resolve(root, rel);
+    declaredSkillDirs.add(dir);
+    if (!existsSync(join(dir, "SKILL.md"))) {
       errors.push(`.claude-plugin/plugin.json lists "${rel}" but ${rel}/SKILL.md does not exist`);
+    }
+  }
+
+  for (const folder of skillFolders) {
+    if (!declaredSkillDirs.has(join(skillsDir, folder))) {
+      errors.push(`skills/${folder} is missing from .claude-plugin/plugin.json skills array`);
     }
   }
 
