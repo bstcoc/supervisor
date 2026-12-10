@@ -1,0 +1,24 @@
+{
+  "name": "bstcoc",
+  "owner": {
+    "name": "Bastien Cochet",
+    "url": "https://github.com/bstcoc"
+  },
+  "description": "Project-agnostic T3 Code supervisor skill for orchestrating worker threads in isolated worktrees.",
+  "plugins": [
+    {
+      "name": "supervisor",
+      "source": "./",
+      "version": "1.0.0",
+      "description": "Orchestrate worker threads in isolated worktrees, review every PR with read-only research subagents, and merge after green CI.",
+      "category": "engineering",
+      "keywords": [
+        "supervisor",
+        "orchestration",
+        "t3-code",
+        "worktrees",
+        "code-review"
+      ]
+    }
+  ]
+}

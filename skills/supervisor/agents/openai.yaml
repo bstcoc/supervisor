@@ -1,0 +1,5 @@
+interface:
+  display_name: "Supervisor"
+  short_description: "Orchestrate worker threads in isolated worktrees, review PRs, and merge after green CI."
+policy:
+  allow_implicit_invocation: false
