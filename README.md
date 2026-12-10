@@ -93,6 +93,12 @@ Start a fresh thread in any project and invoke:
 /supervisor
 ```
 
+On Gemini / Antigravity, T3 Code does not expand `$supervisor` and the harness hides user-invoked skills, so point the agent at the file instead:
+
+```text
+Read ~/.gemini/config/skills/supervisor/SKILL.md and follow it.
+```
+
 ## License
 
 MIT — see [LICENSE](LICENSE).
