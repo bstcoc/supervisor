@@ -56,9 +56,26 @@ codex plugin add supervisor@bstcoc
 </details>
 
 <details>
+<summary><strong>Antigravity</strong></summary>
+
+```bash
+npx skills@latest add bstcoc/supervisor -a antigravity
+```
+
+Or install globally via symlink into `~/.gemini/config/skills`:
+
+```bash
+git clone https://github.com/bstcoc/supervisor.git ~/.local/share/supervisor
+mkdir -p ~/.gemini/config/skills
+ln -sfn ~/.local/share/supervisor/skills/supervisor ~/.gemini/config/skills/supervisor
+```
+
+</details>
+
+<details>
 <summary><strong>Local dev via symlinks</strong></summary>
 
-Clone the repository and link directly into `~/.agents/skills` and `~/.claude/skills`:
+Clone the repository and link directly into `~/.agents/skills`, `~/.claude/skills`, and `~/.gemini/config/skills`:
 
 ```bash
 ./scripts/link-skills.sh

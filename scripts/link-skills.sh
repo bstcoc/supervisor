@@ -2,12 +2,13 @@
 set -euo pipefail
 
 # Links every skill in this repository into the local harness skill directories:
-#   - ~/.agents/skills (Agent Skills standard, Codex, Antigravity / T3 Code)
+#   - ~/.agents/skills (Agent Skills standard, Codex, T3 Code)
 #   - ~/.claude/skills (Claude Code)
+#   - ~/.gemini/config/skills (Antigravity / Gemini)
 # Each entry is a symlink into this repo, so a `git pull` keeps skills current.
 
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
-DESTS=("$HOME/.agents/skills" "$HOME/.claude/skills")
+DESTS=("$HOME/.agents/skills" "$HOME/.claude/skills" "$HOME/.gemini/config/skills")
 
 names=()
 srcs=()
