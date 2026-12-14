@@ -6,11 +6,11 @@ A project-agnostic skill for [T3 Code](https://t3.codes) that coordinates specia
 
 ## What it does
 
-Start a thread with **GPT-6.3 Astra High** and invoke `/supervisor`. The skill keeps your current model and global settings intact.
+Start a T3 Code thread with **Gemini 4 Neon** for planning and supervision. See [Usage](#usage) for the Antigravity prompt. The skill keeps your current model and global settings intact.
 
 - **Claude Opus 5.5** handles implementation, tests and fixes in isolated worktrees.
-- **Gemini 4 Neon** explores unfamiliar code when needed.
-- **GPT-6.2 Sol** independently reviews the exact PR head before merge.
+- **GPT-6.3 Astra Medium** independently reviews the exact PR head before merge.
+- **GPT-6.3 Astra High** weighs complex unresolved decisions when needed.
 
 T3 delivers worker results automatically. The supervisor checks available models, asks before switching, and keeps independent changes separate. It merges only after your approval, resolved findings and passing checks.
 
@@ -87,7 +87,7 @@ A `git pull` keeps the installed skill immediately up to date.
 
 ## Usage
 
-Start a fresh thread in any project and invoke:
+In clients that support explicit skill invocation, run:
 
 ```text
 /supervisor
@@ -96,7 +96,7 @@ Start a fresh thread in any project and invoke:
 On Gemini / Antigravity, T3 Code does not expand the skill invocation and the harness hides user-invoked skills, so point the agent at the file instead:
 
 ```text
-Read the supervisor skill's SKILL.md (in .agents/skills/, ~/.agents/skills/ or ~/.gemini/config/skills/) and follow it.
+Read ~/.gemini/config/skills/supervisor/SKILL.md and follow it for this task.
 ```
 
 ## License

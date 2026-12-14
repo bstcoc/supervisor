@@ -1,12 +1,13 @@
 # Supervisor
 
-Start a T3 Code thread on the intended base commit. Select GPT-6.3 Astra with high reasoning for the recommended setup, then invoke `/supervisor`. The skill leaves the active model and global defaults unchanged. Ordinary threads keep their usual behavior.
+Start a T3 Code thread on the intended base commit. Select Gemini 4 Neon via Antigravity and use the [invocation prompt](#invocation) below. The skill leaves the active model and global defaults unchanged. Ordinary threads keep their usual behavior.
 
 ## Examples
 
 - `/supervisor Fix the pagination bug and add a regression test. Keep changes local.` One Opus worker owns both changes in one worktree.
 - `/supervisor Trace the import pipeline before implementing retries. Open a PR for my review.` Gemini maps the dependencies, Opus implements and verifies the change, and the supervisor hands back the PR without merging.
-- `/supervisor Review PR #42.` Sol reviews the exact current head. Findings stay in chat unless you ask to publish them.
+- `/supervisor Review PR #42.` Astra Medium reviews the exact current head. Findings stay in chat unless you ask to publish them.
+- If the reviewer and developer disagree about a material design decision after checking the evidence, Neon requests an Astra High assessment. Routine reviews end at Medium.
 
 ## Delegation and review
 
@@ -21,7 +22,7 @@ A merge requires your approval, independent review of the current head, resolved
 The skill requires explicit invocation. If your client hides user-invoked skills, use this prompt in T3 Code:
 
 ```text
-Read ~/.agents/skills/supervisor/SKILL.md and follow it for this task.
+Read ~/.gemini/config/skills/supervisor/SKILL.md and follow it for this task.
 ```
 
-Use the equivalent installed path for Claude or Gemini. The host must expose T3 delegation tools for cross-provider work.
+Use the equivalent installed path for Claude or Codex. The host must expose T3 delegation tools for cross-provider work.

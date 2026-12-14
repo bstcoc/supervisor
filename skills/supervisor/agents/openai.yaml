@@ -1,5 +1,5 @@
 interface:
   display_name: "Supervisor"
-  short_description: "Coordinate Opus implementation, Gemini research and Sol review in T3 Code."
+  short_description: "Coordinate Neon supervision, Opus development and Astra review in T3 Code."
 policy:
   allow_implicit_invocation: false

@@ -16,10 +16,10 @@ Call `orchestrator_capabilities` once per thread before the first delegation. Re
 
 | Responsibility | Provider | Model | When to use |
 | --- | --- | --- | --- |
-| Supervision | `codex` | `gpt-6.3-astra` with `reasoningEffort: high` | Recommended parent for planning and final validation |
+| Supervision | `antigravity` | `gemini-4-neon` | Parent handles planning, exploration, coordination and final validation |
 | Implementation | `claudeAgent` | `claude-opus-5-5` | All code, docs, tests, small tasks and fixes |
-| Research | `antigravity` | `gemini-4-neon` | Optional read-only exploration when scope or dependencies are unclear |
-| Review | `codex` | `gpt-6.2-sol` | Fresh independent review of the proposed changes |
+| Review | `codex` | `gpt-6.3-astra` | Independent review with `target.options.reasoningEffort` set to `medium` |
+| Arbitration | `codex` | `gpt-6.3-astra` | Complex unresolved decisions only, with `target.options.reasoningEffort` set to `high` |
 
 Keep the current parent model and settings. The parent recommendation applies when starting a thread. Use the user's explicit model choices over these defaults. If a target is missing, ambiguous or quota-limited, report the affected task and ask before substituting. Never silently inherit a different model or switch providers. Send only supported options and keep provider defaults for unspecified effort.
 
@@ -27,15 +27,16 @@ Keep the current parent model and settings. The parent recommendation applies wh
 
 1. Read [WORKER-BRIEF.md](WORKER-BRIEF.md). Give each child a self-contained `task` with relevant context, acceptance criteria, verification commands and permission boundaries. Children receive no parent history. Keep secrets out of briefs.
 2. Use `delegate_task` with explicit `target.providerInstanceId`, `target.model` and matching `role`. Use the host's native subagent when required for a same-provider task with matching settings. Reserve top-level threads for explicit user requests.
-3. Use shared isolation for read-only exploration. Skip it when the task is clear. Use `isolation: "worktree"` for implementation. T3 starts from the parent commit and excludes uncommitted changes. Check the base before dispatch. If required work is missing, resolve the base first. Let T3 create the checkout.
+3. Explore unclear dependencies in the parent thread. Use shared isolation for read-only reviews and arbitration. Use `isolation: "worktree"` for implementation. T3 starts from the parent commit and excludes uncommitted changes. Check the base before dispatch. If required work is missing, resolve the base first. Let T3 create the checkout.
 4. Start one implementation delegate per independent deliverable. Parallelize only disjoint changes. Keep dependent edits and a single PR with one owner. Pass earlier findings and exact commit references to later delegates.
 5. Retain each task ID and follow the tool's `next` instruction. Use the returned completion report. Never poll, require manual callbacks or message a delegate's child thread. Use `task_cancel` before replacing a running delegate or when the user cancels it.
 6. Verify the resulting diff and checks against the acceptance criteria. Report where isolated changes live. Open or push a PR only when authorized. Link every PR created or updated through the host's PR tools.
 
 ## 3. Review the exact changes
 
-- Before any merge, read the PR, its base and current head with `pull_request_read`. Start a fresh read-only review delegate with the PR URL and head SHA. A shared checkout can be on a different commit. Review the actual PR diff or the specified Git objects.
+- For a requested review or before any merge, read the PR, its base and current head with `pull_request_read`. Start a fresh read-only Astra Medium review delegate with the PR URL and head SHA. A shared checkout can be on a different commit. Review the actual PR diff or the specified Git objects.
 - Check correctness, edge cases, concurrency, resource cleanup, applicable UI accessibility and repository conventions. Require actionable findings with severity, file, line, impact and suggested fix. Post comments with `pull_request_review` only when authorized. Follow `leaving-pr-comments` attribution when available.
+- If concrete evidence leaves a significant design trade-off or disputed finding unresolved, request a fresh Astra High arbitration using the review role. Include the competing interpretations, evidence and decision needed. Skip this step for routine reviews. Keep user decisions and merge approval with the user.
 - Resolve small review findings directly in the correct checkout when permitted. For larger fixes, give Opus a new implementation task based on the reviewed changes. Preserve existing work and PR ownership. Re-check each revised head with a fresh review task. Include the original brief, findings and any objections.
 
 ## 4. Respect the requested stopping point
