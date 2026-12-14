@@ -1,37 +1,27 @@
-# supervisor
+# Supervisor
 
-## What it does
+Start a T3 Code thread on the intended base commit. Select GPT-6.3 Astra with high reasoning for the recommended setup, then invoke `/supervisor`. The skill leaves the active model and global defaults unchanged. Ordinary threads keep their usual behavior.
 
-Turns the active T3 Code thread into a pure **supervisor** (orchestrator) that manages worker threads across isolated git worktrees without modifying code on its own checkout:
+## Examples
 
-1. **Initializes cleanly**: reads the project's docs (`AGENTS.md` / `CLAUDE.md`), records its own `{ threadId, environmentId, title }`, and checks available providers/models via `orchestrator_capabilities`.
-2. **Dispatches parallel workers**: splits work into non-overlapping slices, launches isolated worktree threads via `t3_thread_launch`, groups them via `t3_thread_group`, and injects a mandatory `t3_thread_send` callback block so every worker reports back automatically.
-3. **Reviews every PR before merge**: fetches the PR branch, dispatches read-only `research` subagents across correctness, security, accessibility/UX, and standards, posts severity-tagged findings on GitHub, and routes fixes back to the owning worker.
-4. **Gates CI and merges**: watches required checks via `watch_pull_request`, merges only after approval and green CI, and fast-forwards the local default branch.
-5. **Keeps updates short**: caps every worker summary to 8–12 lines with the worker's verbatim thread link for full details on demand.
+- `/supervisor Fix the pagination bug and add a regression test. Keep changes local.` One Opus worker owns both changes in one worktree.
+- `/supervisor Trace the import pipeline before implementing retries. Open a PR for my review.` Gemini maps the dependencies, Opus implements and verifies the change, and the supervisor hands back the PR without merging.
+- `/supervisor Review PR #42.` Sol reviews the exact current head. Findings stay in chat unless you ask to publish them.
 
-## When to reach for it
+## Delegation and review
 
-- Starting a dedicated management thread in T3 Code where you want multiple features, audits, or fixes executed in parallel in isolated worktrees.
-- Keeping your main checkout clean while enforcing code review and green CI before every merge.
+The [routing table](../skills/supervisor/SKILL.md) defines the provider and model for each role. T3 checks live availability before dispatch. Specify an override in your request if needed. Missing models or exhausted quotas require your choice before switching.
 
-## Common questions
+T3 manages isolated worktrees and delivers completion reports. Workers start from the parent commit. Save required changes in a commit before delegating dependent work. The supervisor passes context using the [worker brief](../skills/supervisor/WORKER-BRIEF.md). Independent deliverables can run concurrently.
 
-**Why doesn't `/supervisor` trigger automatically?**
-It sets `disable-model-invocation: true` (and `allow_implicit_invocation: false` in `agents/openai.yaml`) so an ordinary coding thread never switches into supervisor mode by accident.
+A merge requires your approval, independent review of the current head, resolved findings and passing required checks. A new push invalidates the previous review for this workflow.
 
-**Why does Gemini / Antigravity ignore the skill invocation?**
-The Antigravity harness hides skills with `disable-model-invocation: true` from the model, and T3 Code does not expand the skill invocation into the skill body for Gemini threads. Start the thread with `Read the supervisor skill's SKILL.md (in .agents/skills/, ~/.agents/skills/ or ~/.gemini/config/skills/) and follow it.` instead.
+## Invocation
 
-**How do workers know to report back to the supervisor?**
-`t3_thread_launch` creates independent top-level threads that do not notify the parent automatically. At initialization, the supervisor records its own `threadId` from `t3_thread_list` and embeds the `Reporting back to Supervisor` block from `WORKER-BRIEF.md` into every worker's initial prompt.
+The skill requires explicit invocation. If your client hides user-invoked skills, use this prompt in T3 Code:
 
-**What if I want the full details from a worker?**
-Every supervisor update includes the worker's verbatim thread link so you can click directly into it, or ask the supervisor to expand a specific item.
+```text
+Read ~/.agents/skills/supervisor/SKILL.md and follow it for this task.
+```
 
-## It's working if
-
-- The supervisor's own checkout stays clean on the default branch.
-- Every worker thread runs in its own worktree branch and calls `t3_thread_send` back to the supervisor when done or blocked.
-- Every supervisor status update fits in a short table or a few one-line bullets, with zero walls of text.
-- No PR is merged without a read-only review pass, green checks, and your approval.
+Use the equivalent installed path for Claude or Gemini. The host must expose T3 delegation tools for cross-provider work.

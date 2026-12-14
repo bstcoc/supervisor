@@ -1,7 +1,7 @@
 {
   "name": "supervisor",
-  "version": "1.0.0",
-  "description": "Project-agnostic T3 Code supervisor skill that orchestrates worker threads in isolated worktrees, reviews PRs with read-only research subagents, and merges after green CI.",
+  "version": "1.1.0",
+  "description": "Coordinate T3 Code delegates across providers, isolate implementation in worktrees, and require independent review and green CI before approved merges.",
   "author": {
     "name": "Bastien Cochet",
     "url": "https://github.com/bstcoc"

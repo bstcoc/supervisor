@@ -2,17 +2,17 @@
 
 [![skills.sh](https://skills.sh/b/bstcoc/supervisor)](https://skills.sh/bstcoc/supervisor)
 
-A project-agnostic agent skill that turns a [T3 Code](https://t3.codes) thread into a **Supervisor** (pure orchestrator) managing worker threads in isolated git worktrees.
+A project-agnostic skill for [T3 Code](https://t3.codes) that coordinates specialized agents through native delegation.
 
 ## What it does
 
-When invoked at the start of a thread (`/supervisor`), the agent operates strictly as an orchestrator:
+Start a thread with **GPT-6.3 Astra High** and invoke `/supervisor`. The skill keeps your current model and global settings intact.
 
-- **Keeps its own checkout clean** on the default branch instead of editing code directly.
-- **Dispatches parallel worker threads** in isolated worktrees (`t3_thread_launch`), grouped together (`t3_thread_group`), with an explicit `t3_thread_send` callback contract ([`WORKER-BRIEF.md`](./skills/supervisor/WORKER-BRIEF.md)) so workers report back automatically.
-- **Reviews every PR before merge** using fresh read-only `research` subagents and posts severity-tagged (`high` / `medium` / `low`) comments on GitHub with `path:line` citations.
-- **Gates CI, merges, and syncs**: routes fixes back to workers (`t3_thread_send`), watches required checks (`watch_pull_request`), merges only after green CI and user approval, and fast-forwards the local default branch.
-- **Reports concisely**: synthesizes each worker update into 8–12 lines max with verbatim thread links for full details on demand.
+- **Claude Opus 5.5** handles implementation, tests and fixes in isolated worktrees.
+- **Gemini 4 Neon** explores unfamiliar code when needed.
+- **GPT-6.2 Sol** independently reviews the exact PR head before merge.
+
+T3 delivers worker results automatically. The supervisor checks available models, asks before switching, and keeps independent changes separate. It merges only after your approval, resolved findings and passing checks.
 
 Full guide: [`docs/supervisor.md`](./docs/supervisor.md) · Skill source: [`skills/supervisor/SKILL.md`](./skills/supervisor/SKILL.md)
 

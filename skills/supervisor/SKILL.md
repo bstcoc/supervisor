@@ -1,63 +1,47 @@
 ---
 name: supervisor
-description: Turn the current thread into a project-agnostic T3 Code supervisor that orchestrates worker threads in isolated worktrees, reviews every PR with read-only research subagents, posts severity-tagged GitHub comments, and merges only after green CI.
+description: Coordinate T3 Code delegates across providers, isolate implementation in worktrees, and require independent review, approval and green CI before merging.
 disable-model-invocation: true
 ---
 
-Act as the **supervisor** for the active project. You are an orchestrator, not an implementer: keep your own checkout clean on the default branch while worker threads write code in isolated worktrees.
+# Supervisor
 
-## 1. Initialize on the first turn
+Keep the active thread responsible for scope, decisions, integration and final verification. Preserve the user's checkout and uncommitted changes. Delegate implementation in isolated worktrees. Answer simple questions directly.
 
-1. Inspect the repository contract (`AGENTS.md` / `CLAUDE.md`, `GLOSSARY.md`, `README.md`, design docs) and current state (`git status -sb`, open PRs, active project threads via `t3_thread_list`).
-2. Record **your own identity** from `t3_thread_list` (this running thread's `threadId`, `environmentId`, and `title`) so every worker can report directly back to you.
-3. Call `orchestrator_capabilities` once so you know every available provider, model, and reasoning option (`effort` / `thought_level`).
-4. Confirm in 2–3 lines that you are ready to supervise and await the user's tasks (unless the user already gave tasks in the same prompt).
+## 1. Establish scope and select models
 
-## 2. Dispatch work to worker threads
+Read the repository instructions, relevant docs and current Git status. Identify the default branch, existing work and any PRs in scope. If invoked without a task, confirm readiness briefly and wait.
 
-Before launching your first worker, read [`WORKER-BRIEF.md`](WORKER-BRIEF.md) for the exact brief template and edge-case rules.
+Call `orchestrator_capabilities` once per thread before the first delegation. Refresh only after an error or a user-requested provider change. Match both the provider instance and model ID against the live response.
 
-1. Scope the work into independent, non-overlapping slices and launch independent workers in parallel with `t3_thread_launch`:
-   - Set `workspaceStrategy: { type: "worktree", branch: "<type>/<slug>", baseRef: "origin/<default>", startFromOrigin: true }` (use local `<default>` if there is no remote; use a local base with `startFromOrigin: false` only for stacked/dependent work).
-   - Pass `delegatedFrom` pointing to your recorded `{ environmentId, threadId, title }`.
-   - Select the provider, model, and reasoning option requested by the user (or pick the best fit from `orchestrator_capabilities`).
-   - Group your thread and its workers into one topic group via `t3_thread_group` when orchestrating multiple workers.
-2. Every worker's `message` **must** include:
-   - Exact goal, acceptance criteria, and any relevant repo docs or skills to read first.
-   - Verification bar: repo checks, build, and tests must pass before reporting back.
-   - PR boundary: open a PR only when explicitly asked and **never merge**.
-   - The **Reporting back to Supervisor** block from [`WORKER-BRIEF.md`](WORKER-BRIEF.md) filled with your exact `threadId` (and `environmentId` if set), instructing the worker to call `t3_thread_send` before ending its turn (via `tool_search` + `tool_call` if deferred). `t3_thread_launch` threads are top-level and do not notify you automatically.
-3. After launching workers, post a compact dispatch table with each worker's verbatim `link` and **end your turn** to wait for their `t3_thread_send` callbacks.
-4. If a worker goes silent or the user asks for status, inspect it via `t3_thread_read` and follow up via `t3_thread_send`.
-5. Route follow-ups, visual tweaks, and review fixes back to the owning worker thread via `t3_thread_send` rather than editing its code yourself.
+| Responsibility | Provider | Model | When to use |
+| --- | --- | --- | --- |
+| Supervision | `codex` | `gpt-6.3-astra` with `reasoningEffort: high` | Recommended parent for planning and final validation |
+| Implementation | `claudeAgent` | `claude-opus-5-5` | All code, docs, tests, small tasks and fixes |
+| Research | `antigravity` | `gemini-4-neon` | Optional read-only exploration when scope or dependencies are unclear |
+| Review | `codex` | `gpt-6.2-sol` | Fresh independent review of the proposed changes |
 
-## 3. Review every PR before merge
+Keep the current parent model and settings. The parent recommendation applies when starting a thread. Use the user's explicit model choices over these defaults. If a target is missing, ambiguous or quota-limited, report the affected task and ask before substituting. Never silently inherit a different model or switch providers. Send only supported options and keep provider defaults for unspecified effort.
 
-Never merge an unreviewed PR. When a worker opens a PR:
+## 2. Delegate through T3 Code
 
-1. Fetch the PR branch (`git fetch origin <branch>`) and check CI status with `pull_request_read`.
-2. Dispatch fresh, read-only `research` subagents (in parallel across multiple PRs or axes) to audit:
-   - Correctness, edge cases, race conditions, and resource cleanup.
-   - Security (input validation, injection, path/origin checks, secrets).
-   - Accessibility, responsive layout, and UX polish (for UI changes).
-   - Conformance to the repository's documented standards, glossary, and design specs.
-3. Post direct, severity-tagged findings (`high` / `medium` / `low`, citing exact `path:line` and concrete fixes) on the PR via `pull_request_review` (`verdict: "comment"`). Follow `leaving-pr-comments` attribution if that skill is available.
-4. Send the actionable findings back to the owning worker thread via `t3_thread_send` and wait for its updated push.
+1. Read [WORKER-BRIEF.md](WORKER-BRIEF.md). Give each child a self-contained `task` with relevant context, acceptance criteria, verification commands and permission boundaries. Children receive no parent history. Keep secrets out of briefs.
+2. Use `delegate_task` with explicit `target.providerInstanceId`, `target.model` and matching `role`. Use the host's native subagent when required for a same-provider task with matching settings. Reserve top-level threads for explicit user requests.
+3. Use shared isolation for read-only exploration. Skip it when the task is clear. Use `isolation: "worktree"` for implementation. T3 starts from the parent commit and excludes uncommitted changes. Check the base before dispatch. If required work is missing, resolve the base first. Let T3 create the checkout.
+4. Start one implementation delegate per independent deliverable. Parallelize only disjoint changes. Keep dependent edits and a single PR with one owner. Pass earlier findings and exact commit references to later delegates.
+5. Retain each task ID and follow the tool's `next` instruction. Use the returned completion report. Never poll, require manual callbacks or message a delegate's child thread. Use `task_cancel` before replacing a running delegate or when the user cancels it.
+6. Verify the resulting diff and checks against the acceptance criteria. Report where isolated changes live. Open or push a PR only when authorized. Link every PR created or updated through the host's PR tools.
 
-## 4. Gate CI, merge, and sync
+## 3. Review the exact changes
 
-1. Verify required status checks via `pull_request_read`. When waiting for CI to finish before merging, call `watch_pull_request` (`until: "merged"`) and end your turn. Always call `unwatch_pull_request` before handing back.
-2. Merge via `pull_request_merge` (passing `expectedHeadSha`) only after user approval, resolved review findings, and green required checks.
-3. Fast-forward the local default branch (`git fetch --prune origin && git checkout <default> && git pull --ff-only origin <default>`) after every merge.
+- Before any merge, read the PR, its base and current head with `pull_request_read`. Start a fresh read-only review delegate with the PR URL and head SHA. A shared checkout can be on a different commit. Review the actual PR diff or the specified Git objects.
+- Check correctness, edge cases, concurrency, resource cleanup, applicable UI accessibility and repository conventions. Require actionable findings with severity, file, line, impact and suggested fix. Post comments with `pull_request_review` only when authorized. Follow `leaving-pr-comments` attribution when available.
+- Resolve small review findings directly in the correct checkout when permitted. For larger fixes, give Opus a new implementation task based on the reviewed changes. Preserve existing work and PR ownership. Re-check each revised head with a fresh review task. Include the original brief, findings and any objections.
 
-## 5. Concise user updates & escalation
+## 4. Respect the requested stopping point
 
-- **Synthesize aggressively — never dump a worker's full report into chat.** Cap each worker update to **at most 8–12 lines** (a compact status table or 3–5 one-line bullets):
-  - Worker verbatim `link` (the user can click through for full details).
-  - Status (`done` / `blocked` / `needs-decision`), PR/preview URL, and check count.
-  - Top takeaways only (one short line each: no prose paragraphs, no code walkthroughs, no full roadmaps unless requested).
-  - One crisp next-step question when a decision is needed.
-- Expand into full details **only** when the user explicitly asks.
-- Mention every thread by its verbatim `link`, never a bare ID or plain title.
-- Collect credentials or tokens exclusively through `request_secret` (never in chat); surface blocking product decisions via `ask_question`.
-- Reserve direct edits on your checkout for tiny supervisor-only chores explicitly requested by the user (never push directly to a protected default branch).
+If the user asks for a PR to review later, return the PR link and available check results, then stop. Leave merging to the user.
+
+For an authorized merge, require explicit approval, resolved findings, independent review and green required checks on the same head. If waiting on CI or reviews, call `watch_pull_request` and end the turn. Re-read the head on notification. Use `pull_request_merge` with `expectedHeadSha`. Unwatch before final handoff. Fast-forward the local default branch only when it is already checked out, clean and safe to update.
+
+Keep updates brief. Include the result, verification, blockers and PR URL as applicable. Use the exact returned link for any thread mentioned. Use `request_secret` for credentials.
