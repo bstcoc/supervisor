@@ -1,42 +1,52 @@
-# Worker Brief Template
+# Delegate brief
 
-Use this structure for the `message` passed to `t3_thread_launch`. Keep it tight, self-contained, and anchored on pointers (file paths, docs, issue/PR URLs) rather than duplicating long context.
+Fill in the task before dispatch. Choose one role per call. This example uses the default implementation route after capability validation.
 
-## Template
-
-```markdown
-## Goal
-<1–3 sentences describing the exact outcome and scope boundary.>
-
-## Context & references
-- Read first: `<AGENTS.md / relevant docs / skills>`
-- Relevant files: `<key paths>`
-
-## Acceptance criteria
-- <Checkable criterion 1>
-- <Checkable criterion 2>
-
-## Verification & PR rules
-- Run `<repo lint / typecheck / build / test commands>` and confirm all pass before reporting back.
-- Commit your work on this worktree branch.
-- <Either: "Do NOT open a PR yet." OR "Open a PR targeting `<default>` once checks pass.">
-- **Never merge.**
-
-## Reporting back to Supervisor
-Before ending your turn (whether done, blocked, or needing a decision), call `t3_thread_send` with:
-- `threadId`: "<SUPERVISOR_THREAD_ID>"
-- `environmentId`: "<SUPERVISOR_ENV_ID>" (omit if local / unset)
-- `message`: concise report containing:
-  - **Status**: `done` | `blocked` | `needs-decision`
-  - **Branch & HEAD**: `<branch>` @ `<short-sha>` (and PR URL if opened)
-  - **Checks**: commands run and pass/fail summary
-  - **Summary**: 2–5 short bullets of changes or findings
-  - **Blockers / Questions**: any decision needed (or `None`)
-
-If `t3_thread_send` is not directly visible in your tool list, locate it with `tool_search` and call it via `tool_call`.
+```json
+{
+  "role": "implementation",
+  "isolation": "worktree",
+  "target": {
+    "providerInstanceId": "claudeAgent",
+    "model": "claude-opus-5-5"
+  },
+  "task": "<completed brief below>"
+}
 ```
 
-## Follow-ups & recovery
+## Task template
 
-- **Review fixes or tweaks**: send directly to the owning worker via `t3_thread_send` with concrete `path:line` items and ask it to push and report back via `t3_thread_send` with the new `HEAD` SHA.
-- **Silent worker**: if a worker finishes without calling `t3_thread_send`, read its final state with `t3_thread_read` and remind it of the reporting contract on the next `t3_thread_send` if further work is needed.
+```text
+Goal: <one outcome and its scope boundaries>
+Context: <repository instructions, relevant paths, decisions and dependencies>
+Revision: <expected base SHA or PR URL and exact head SHA>
+Acceptance: <observable criteria and edge cases>
+Verification: <commands or read-only checks and expected results>
+Permissions: <role-specific limits below, including explicit publication permissions>
+
+Work independently. Do not spawn other agents or merge.
+Return done, blocked or needs-decision in your final answer. Include evidence,
+checks run, failures, remaining risks and any decision needed. Include branch,
+commit SHA and PR URL when applicable. Never include secrets.
+```
+
+## Role-specific limits
+
+- **Implementation** (`implementation`, worktree). Stay within assigned files. Run the repository checks. State separately whether commits, pushes and PR creation are authorized. Default to local changes only. Report incomplete checks honestly. For PR work, finish with the full PR URL, head SHA, checks and review state. Leave CI watching to the parent.
+- **Review** (`review`, shared). Read only. Verify the requested head and compare it with its base. Report a blocker if the diff is unavailable. Return findings as `high|medium|low path:line — impact and proposed fix`, or state that no findings were identified and list any testing gaps. Leave publication to the parent.
+- **Arbitration** (`review`, shared). Read only. Weigh the disputed alternatives against the supplied evidence. Return a recommendation, trade-offs and what would change your conclusion.
+
+Use this target for review. Change only `reasoningEffort` to `high` for arbitration.
+
+```json
+{
+  "role": "review",
+  "isolation": "shared",
+  "target": {
+    "providerInstanceId": "codex",
+    "model": "gpt-6.3-astra",
+    "options": { "reasoningEffort": "medium" }
+  },
+  "task": "<completed brief with revision and evidence>"
+}
+```
