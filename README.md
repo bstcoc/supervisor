@@ -58,7 +58,7 @@ codex plugin add supervisor@bstcoc
 <details>
 <summary><strong>Antigravity</strong></summary>
 
-Install the dedicated variant globally. The standard skill is hidden from Antigravity’s skill list.
+The installer copies the skill and worker brief into `~/.gemini/config/skills/supervisor`. This lets Antigravity read them from other projects. The standard skill is hidden from Antigravity’s skill list.
 
 ```bash
 git clone https://github.com/bstcoc/supervisor.git ~/.local/share/supervisor
@@ -70,9 +70,9 @@ To update, run `git pull` in the clone and rerun `./scripts/link-skills.sh --ant
 </details>
 
 <details>
-<summary><strong>Local dev via symlinks</strong></summary>
+<summary><strong>Local development</strong></summary>
 
-Clone the repository and link directly into `~/.agents/skills`, `~/.claude/skills`, and `~/.gemini/config/skills`:
+From the clone, link the skill for Codex and Claude and install a local copy for Antigravity:
 
 ```bash
 ./scripts/link-skills.sh

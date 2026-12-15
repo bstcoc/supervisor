@@ -32,3 +32,29 @@ if grep -q '^disable-model-invocation:' "$variant/SKILL.md"; then
 fi
 diff <(sed -n '/^# Supervisor/,$p' "$source_dir/SKILL.md") <(sed -n '/^# Supervisor/,$p' "$variant/SKILL.md")
 cmp "$source_dir/WORKER-BRIEF.md" "$variant/WORKER-BRIEF.md"
+
+test ! -L "$variant"
+for file in SKILL.md WORKER-BRIEF.md; do
+  test -f "$variant/$file"
+  test ! -L "$variant/$file"
+  test ! "$variant/$file" -ef "$source_dir/$file"
+done
+
+# Adopt an identical manual installation and refresh both files on update.
+rm "$variant/.supervisor-managed"
+touch "$variant/keep"
+scripts/link-skills.sh --antigravity-only
+echo 'Updated instructions' >> "$source_dir/SKILL.md"
+echo 'Updated brief' >> "$source_dir/WORKER-BRIEF.md"
+scripts/link-skills.sh --antigravity-only
+grep -qx 'Updated instructions' "$variant/SKILL.md"
+cmp "$source_dir/WORKER-BRIEF.md" "$variant/WORKER-BRIEF.md"
+test -f "$variant/keep"
+
+# Never overwrite an unrelated local installation.
+rm "$variant/.supervisor-managed"
+echo 'Local changes' > "$variant/SKILL.md"
+if scripts/link-skills.sh --antigravity-only 2>/dev/null; then
+  exit 1
+fi
+grep -qx 'Local changes' "$variant/SKILL.md"

@@ -19,7 +19,7 @@ A merge requires your approval, independent review of the current head, resolved
 
 ## Invocation
 
-Claude Code and Codex enforce explicit invocation. For Antigravity, run `./scripts/link-skills.sh --antigravity-only` from the repository after each update. This variant omits `disable-model-invocation` for discovery, so explicit invocation is a model instruction there, not a client guarantee.
+Claude Code and Codex enforce explicit invocation. For Antigravity, run `./scripts/link-skills.sh --antigravity-only` from the repository after each update. The installer replaces the old symlink with local copies of both Markdown files. Updates overwrite those copies and preserve unrelated files. This variant omits `disable-model-invocation` for discovery, so explicit invocation is a model instruction there, not a client guarantee.
 
 If the command does not expand in T3 Code, use this prompt:
 
