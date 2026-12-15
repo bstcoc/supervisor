@@ -21,7 +21,7 @@ Full guide: [`docs/supervisor.md`](./docs/supervisor.md) · Skill source: [`skil
 Pick one method per agent (installing both a plugin and `skills.sh` installs the skill twice).
 
 <details>
-<summary><strong>skills.sh (T3 Code, Antigravity, Cursor, Codex, Claude Code, etc.)</strong></summary>
+<summary><strong>skills.sh (T3 Code, Cursor, Codex, Claude Code, etc.)</strong></summary>
 
 ```bash
 npx skills@latest add bstcoc/supervisor
@@ -58,17 +58,14 @@ codex plugin add supervisor@bstcoc
 <details>
 <summary><strong>Antigravity</strong></summary>
 
-```bash
-npx skills@latest add bstcoc/supervisor -a antigravity
-```
-
-Or install globally via symlink into `~/.gemini/config/skills`:
+Install the dedicated variant globally. The standard skill is hidden from Antigravity’s skill list.
 
 ```bash
 git clone https://github.com/bstcoc/supervisor.git ~/.local/share/supervisor
-mkdir -p ~/.gemini/config/skills
-ln -sfn ~/.local/share/supervisor/skills/supervisor ~/.gemini/config/skills/supervisor
+~/.local/share/supervisor/scripts/link-skills.sh --antigravity-only
 ```
+
+To update, run `git pull` in the clone and rerun `./scripts/link-skills.sh --antigravity-only`.
 
 </details>
 
@@ -81,7 +78,7 @@ Clone the repository and link directly into `~/.agents/skills`, `~/.claude/skill
 ./scripts/link-skills.sh
 ```
 
-A `git pull` keeps the installed skill immediately up to date.
+Rerun the script after pulling changes to regenerate the Antigravity variant. Claude and Codex link directly to the source.
 
 </details>
 
@@ -93,7 +90,7 @@ In clients that support explicit skill invocation, run:
 /supervisor
 ```
 
-On Gemini / Antigravity, T3 Code does not expand the skill invocation and the harness hides user-invoked skills, so point the agent at the file instead:
+On Antigravity, try `/supervisor` or `$supervisor` with the dedicated variant. If T3 Code does not expand the command, use this prompt:
 
 ```text
 Read ~/.gemini/config/skills/supervisor/SKILL.md and follow it for this task.

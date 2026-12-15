@@ -7,7 +7,7 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "check": "node scripts/check-frontmatter.ts"
+    "check": "node scripts/check-frontmatter.ts && bash scripts/test-link-skills.sh"
   },
   "devDependencies": {
     "@types/node": "^22",

@@ -1,6 +1,7 @@
 ---
 name: supervisor
-description: Explicitly invoked only (`/supervisor` or `$supervisor`). Coordinate T3 Code delegates across providers, isolate implementation in worktrees, and require independent review, approval and green CI before merging.
+description: Coordinate T3 Code delegates across providers, isolate implementation in worktrees, and require independent review, approval and green CI before merging.
+disable-model-invocation: true
 ---
 
 # Supervisor

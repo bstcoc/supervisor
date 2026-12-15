@@ -19,7 +19,9 @@ A merge requires your approval, independent review of the current head, resolved
 
 ## Invocation
 
-The skill requires explicit invocation. If your client hides user-invoked skills, use this prompt in T3 Code:
+Claude Code and Codex enforce explicit invocation. For Antigravity, run `./scripts/link-skills.sh --antigravity-only` from the repository after each update. This variant omits `disable-model-invocation` for discovery, so explicit invocation is a model instruction there, not a client guarantee.
+
+If the command does not expand in T3 Code, use this prompt:
 
 ```text
 Read ~/.gemini/config/skills/supervisor/SKILL.md and follow it for this task.
