@@ -5,10 +5,15 @@ set -euo pipefail
 #   - ~/.agents/skills (Agent Skills standard, Codex, T3 Code)
 #   - ~/.claude/skills (Claude Code)
 #   - ~/.gemini/config/skills (Antigravity / Gemini)
-# Each entry is a symlink into this repo, so a `git pull` keeps skills current.
+# Run again after pulling changes to refresh the generated Antigravity skill.
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
-DESTS=("$HOME/.agents/skills" "$HOME/.claude/skills" "$HOME/.gemini/config/skills")
+ANTIGRAVITY="$HOME/.gemini/config/skills"
+case "${1:-}" in
+  "") DESTS=("$HOME/.agents/skills" "$HOME/.claude/skills" "$ANTIGRAVITY") ;;
+  --antigravity-only) DESTS=("$ANTIGRAVITY") ;;
+  *) echo "usage: $0 [--antigravity-only]" >&2; exit 1 ;;
+esac
 
 names=()
 srcs=()
@@ -41,9 +46,22 @@ for DEST in "${DESTS[@]}"; do
     src="${srcs[$i]}"
     target="$DEST/$name"
 
+    if [ "$DEST" = "$ANTIGRAVITY" ] && [ "$name" = supervisor ]; then
+      # Claude needs this flag, but Antigravity hides skills that set it.
+      # Keep the generated file separate even when target links to the source.
+      variant="$REPO/.generated/antigravity/$name"
+      mkdir -p "$variant"
+      sed -e '2,/^---$/ { ' \
+          -e '/^disable-model-invocation: true$/d' \
+          -e 's/^description: /description: Use only when explicitly requested via `\/supervisor` or `$supervisor`. /' \
+          -e '}' "$src/SKILL.md" > "$variant/SKILL.md"
+      ln -sfn "$src/WORKER-BRIEF.md" "$variant/WORKER-BRIEF.md"
+      src="$variant"
+    fi
+
     if [ -e "$target" ] && [ ! -L "$target" ]; then
-      echo "replacing existing directory $target" >&2
-      rm -rf "$target"
+      echo "error: move the existing $target aside before linking" >&2
+      exit 1
     fi
 
     ln -sfn "$src" "$target"
