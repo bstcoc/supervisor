@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Links every skill in this repository into the local harness skill directories:
+# Installs every skill in this repository into the local harness skill directories:
 #   - ~/.agents/skills (Agent Skills standard, Codex, T3 Code)
 #   - ~/.claude/skills (Claude Code)
 #   - ~/.gemini/config/skills (Antigravity / Gemini)
@@ -48,15 +48,41 @@ for DEST in "${DESTS[@]}"; do
 
     if [ "$DEST" = "$ANTIGRAVITY" ] && [ "$name" = supervisor ]; then
       # Claude needs this flag, but Antigravity hides skills that set it.
-      # Keep the generated file separate even when target links to the source.
-      variant="$REPO/.generated/antigravity/$name"
-      mkdir -p "$variant"
+      # Antigravity can discover a symlink but refuse to read its target.
+      variant="$(mktemp -d "$DEST/.supervisor.XXXXXX")"
+      trap 'rm -rf "$variant"' EXIT
       sed -e '2,/^---$/ { ' \
           -e '/^disable-model-invocation: true$/d' \
           -e 's/^description: /description: Use only when explicitly requested via `\/supervisor` or `$supervisor`. /' \
           -e '}' "$src/SKILL.md" > "$variant/SKILL.md"
-      ln -sfn "$src/WORKER-BRIEF.md" "$variant/WORKER-BRIEF.md"
-      src="$variant"
+      cp -L "$src/WORKER-BRIEF.md" "$variant/"
+      touch "$variant/.supervisor-managed"
+
+      if [ -L "$target" ]; then
+        unlink "$target"
+      fi
+      if [ -e "$target" ]; then
+        # Adopt the manually copied workaround only when both files match.
+        if [ ! -f "$target/.supervisor-managed" ] &&
+           ! (cmp -s "$variant/SKILL.md" "$target/SKILL.md" &&
+              cmp -s "$variant/WORKER-BRIEF.md" "$target/WORKER-BRIEF.md"); then
+          echo "error: move the existing $target aside before installing" >&2
+          exit 1
+        fi
+        for file in SKILL.md WORKER-BRIEF.md; do
+          if [ -d "$target/$file" ]; then
+            echo "error: expected a file at $target/$file" >&2
+            exit 1
+          fi
+        done
+        mv -f "$variant/SKILL.md" "$variant/WORKER-BRIEF.md" "$variant/.supervisor-managed" "$target/"
+        rmdir "$variant"
+      else
+        mv "$variant" "$target"
+      fi
+      trap - EXIT
+      echo "installed $name ($DEST)"
+      continue
     fi
 
     if [ -e "$target" ] && [ ! -L "$target" ]; then
